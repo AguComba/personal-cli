@@ -1,0 +1,4 @@
+# No es un workspace: desde pnpm 11 este archivo es el lugar de las settings.
+# esbuild lo usa vitest.
+allowBuilds:
+  esbuild: true

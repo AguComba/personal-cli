@@ -41,6 +41,8 @@ Node 24 y pnpm 11, fijados en `mise.toml` y `.nvmrc`. Las mismas restricciones d
 - Una categoría que un mes no tuvo movimientos **cuenta como cero** en el promedio. Promediar solo los meses en que apareció la infla.
 - **El mes en curso no entra en los promedios**: medio mes de gastos hace parecer que se gasta menos.
 
+Con los fondos de ahorro (RF-F11) la tendencia lleva **dos tasas**: `tasaDeSobrante` (balance sobre ingresos, lo que antes se llamaba tasa de ahorro) y `tasaDeAhorro` (lo que fue de verdad a un fondo). No son lo mismo: el ahorro no es un egreso y no toca el balance, lo descuenta `disponible`. Los meses de antes de los fondos tienen ahorro 0 porque no se anotaba, no porque no hubiera.
+
 ## Commits
 
 Sin trailer `Co-Authored-By` ni mención a Claude: el mensaje describe el cambio y nada más.

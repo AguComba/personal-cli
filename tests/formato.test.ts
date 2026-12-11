@@ -14,6 +14,7 @@ describe('movimientosMd', () => {
     fecha: '2026-10-03',
     descripcion: null,
     reintegro,
+    dolares: null,
     cuenta: { id: 1, nombre: 'Débito' },
     categoria: { id: 1, nombre: 'Súper', tipo, color: 'azul' },
   })
@@ -28,5 +29,19 @@ describe('movimientosMd', () => {
 
     expect(md).not.toMatch(/-\s?\$/)
     expect(md).toContain('(reintegro)')
+  })
+
+  it('dibuja un aporte a ahorro negativo y con los dólares al lado', () => {
+    const md = movimientosMd('2026-10', [
+      {
+        ...movimiento('egreso'),
+        dolares: 40_00,
+        categoria: { id: 9, nombre: 'Dólares', tipo: 'ahorro', color: 'azul' },
+      },
+    ])
+
+    expect(md).toMatch(/-\s?\$\s?1\.234,56/)
+    expect(md).toMatch(/US\$\s?40,00/)
+    expect(md).toContain('(aporte)')
   })
 })

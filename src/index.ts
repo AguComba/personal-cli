@@ -15,25 +15,35 @@ Comandos (todos de solo lectura):
   resumen       Ingresos, egresos, balance y desglose por categoría de un mes
   comparativa   Cada categoría contra el mes anterior
   movimientos   Los movimientos de un mes, filtrables por cuenta y categoría
-  tendencia     Balance y categorías de los últimos N meses, con promedios
+  tendencia     Balance, ahorro y categorías de los últimos N meses, con promedios
+  ahorros       Los dólares ahorrados por fondo y cómo crecieron mes a mes
   cuentas       Las cuentas con su id (para --cuenta)
   categorias    Las categorías con su id (para --categoria)
 
 Opciones:
-  --mes YYYY-MM     Mes a consultar; en tendencia, el último. Por defecto, el actual
-  --meses N         Cuántos meses en tendencia (por defecto 6, máximo 24)
+  --mes YYYY-MM     Mes a consultar; en tendencia y ahorros, el último. Por defecto, el actual
+  --meses N         Cuántos meses en tendencia (por defecto 6) y ahorros (12), máximo 24
   --cuenta ID       Filtro de movimientos
   --categoria ID    Filtro de movimientos
   --inactivas       En cuentas, incluir las desactivadas
   --json            La respuesta de la API tal cual (montos en centavos)
   -h, --help        Esta ayuda
 
-Los montos en Markdown van en pesos y con signo: los egresos, negativos.
+Los montos en Markdown van en pesos y con signo: los egresos y los aportes a
+ahorro, negativos. Los dólares de los ahorros van aparte, sin cotización.
 Configuración en cli/.env (ver .env.example).`
 
 const MESES_MAXIMOS = 24
 
-const COMANDOS = ['resumen', 'comparativa', 'movimientos', 'tendencia', 'cuentas', 'categorias']
+const COMANDOS = [
+  'resumen',
+  'comparativa',
+  'movimientos',
+  'tendencia',
+  'ahorros',
+  'cuentas',
+  'categorias',
+]
 
 const entero = (
   nombre: string,
@@ -107,6 +117,16 @@ const ejecutar = async (argumentos: string[]): Promise<string> => {
           hasta: mes,
           meses: entero('meses', opciones.meses, { maximo: MESES_MAXIMOS }) ?? 6,
           mesEnCurso: enCurso,
+        },
+        salida,
+      )
+    case 'ahorros':
+      return comandos.ahorros(
+        api,
+        {
+          hasta: mes,
+          // La API pide al menos dos meses: con uno no hay evolución que ver.
+          meses: entero('meses', opciones.meses, { minimo: 2, maximo: MESES_MAXIMOS }) ?? 12,
         },
         salida,
       )

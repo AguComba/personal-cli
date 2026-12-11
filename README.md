@@ -18,6 +18,7 @@ node src/index.ts resumen [--mes 2026-09]
 node src/index.ts comparativa [--mes 2026-09]
 node src/index.ts movimientos [--mes 2026-09] [--cuenta 2] [--categoria 5]
 node src/index.ts tendencia [--meses 12] [--mes 2026-09]
+node src/index.ts ahorros [--meses 24] [--mes 2026-09]
 node src/index.ts cuentas [--inactivas]
 node src/index.ts categorias
 ```
@@ -26,4 +27,4 @@ Sin `--mes`, el mes en curso en Córdoba. Con `--json`, la respuesta de la API t
 
 ## Rutas de la API que usa
 
-Todas `GET` bajo `/api/finanzas`: `/resumen`, `/comparativa`, `/movimientos`, `/cuentas` y `/categorias`. Más `POST /api/auth/login` para iniciar la sesión.
+Todas `GET` bajo `/api/finanzas`: `/resumen`, `/comparativa`, `/movimientos`, `/ahorros`, `/cuentas` y `/categorias`. Más `POST /api/auth/login` para iniciar la sesión.

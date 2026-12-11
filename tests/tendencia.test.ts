@@ -14,8 +14,10 @@ const resumen = (mes: string, categorias: CategoriaDelResumen[]): Resumen => {
     categorias.filter((c) => c.tipo === tipo).reduce((suma, c) => suma + c.total, 0)
   const ingresos = sumar('ingreso')
   const egresos = sumar('egreso')
+  const ahorro = sumar('ahorro')
+  const balance = ingresos - egresos
 
-  return { mes, ingresos, egresos, balance: ingresos - egresos, categorias }
+  return { mes, ingresos, egresos, balance, ahorro, disponible: balance - ahorro, categorias }
 }
 
 const sueldo = (total: number) => categoria(1, 'Sueldo', 'ingreso', total)
@@ -55,7 +57,7 @@ describe('armarTendencia', () => {
     expect(t.promedioEgresos).toBe(10_000_00)
   })
 
-  it('calcula la tasa de ahorro, y sin ingresos la deja en null', () => {
+  it('calcula lo que sobró sobre los ingresos, y sin ingresos lo deja en null', () => {
     const t = armarTendencia(
       [
         resumen('2026-08', [sueldo(100_000_00), super_(75_000_00)]),
@@ -64,7 +66,24 @@ describe('armarTendencia', () => {
       '2026-10',
     )
 
-    expect(t.meses.map((m) => m.tasaDeAhorro)).toEqual([25, null])
+    expect(t.meses.map((m) => m.tasaDeSobrante)).toEqual([25, null])
+  })
+
+  it('calcula la tasa de ahorro con lo que fue a un fondo, no con el balance', () => {
+    const t = armarTendencia(
+      [
+        resumen('2026-08', [
+          sueldo(100_000_00),
+          super_(40_000_00),
+          categoria(4, 'Dólares', 'ahorro', 50_000_00),
+        ]),
+      ],
+      '2026-10',
+    )
+
+    expect(t.meses[0].tasaDeSobrante).toBe(60)
+    expect(t.meses[0].tasaDeAhorro).toBe(50)
+    expect(t.meses[0].disponible).toBe(10_000_00)
   })
 
   it('ordena egresos primero y, dentro de cada tipo, por promedio', () => {

@@ -1,5 +1,6 @@
 import type { Cliente } from './cliente.ts'
 import {
+  ahorrosMd,
   categoriasMd,
   comparativaMd,
   cuentasMd,
@@ -9,7 +10,7 @@ import {
 } from './formato.ts'
 import { ultimosMeses } from './meses.ts'
 import { armarTendencia } from './tendencia.ts'
-import type { Categoria, Comparativa, Cuenta, Movimiento, Resumen } from './tipos.ts'
+import type { Ahorros, Categoria, Comparativa, Cuenta, Movimiento, Resumen } from './tipos.ts'
 
 // Cada comando pide lo suyo a la API y devuelve el texto a imprimir: Markdown,
 // o con `json` lo que vino de la API tal cual (montos en centavos).
@@ -52,3 +53,9 @@ export const cuentas = async (api: Cliente, incluirInactivas: boolean, salida: S
 
 export const categorias = async (api: Cliente, salida: Salida) =>
   imprimible(await api.get<Categoria[]>('/categorias'), salida, categoriasMd)
+
+export const ahorros = async (
+  api: Cliente,
+  { hasta, meses }: { hasta: string; meses: number },
+  salida: Salida,
+) => imprimible(await api.get<Ahorros>('/ahorros', { hasta, meses }), salida, ahorrosMd)

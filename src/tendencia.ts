@@ -11,7 +11,11 @@ export type MesDeTendencia = {
   ingresos: number
   egresos: number
   balance: number
-  /** Qué parte de los ingresos quedó: `null` sin ingresos, no `-Infinity`. */
+  ahorro: number
+  disponible: number
+  /** Qué parte de los ingresos sobró (balance): `null` sin ingresos, no `-Infinity`. */
+  tasaDeSobrante: number | null
+  /** Qué parte de los ingresos fue a un fondo de ahorro. `null` sin ingresos. */
   tasaDeAhorro: number | null
 }
 
@@ -32,8 +36,8 @@ export type Tendencia = {
   categorias: CategoriaDeTendencia[]
 }
 
-const tasa = (balance: number, ingresos: number) =>
-  ingresos > 0 ? Math.round((balance * 100) / ingresos) : null
+const tasa = (parte: number, ingresos: number) =>
+  ingresos > 0 ? Math.round((parte * 100) / ingresos) : null
 
 /**
  * `resumenes` tiene que venir del mes más viejo al más nuevo.
@@ -65,7 +69,8 @@ export const armarTendencia = (resumenes: Resumen[], mesEnCurso: string): Tenden
       ...fila,
       promedio: promediar(fila.totales.filter((_, i) => enBase.has(resumenes[i].mes))),
     }))
-    // Los egresos primero: es donde se busca qué recortar.
+    // Los egresos primero: es donde se busca qué recortar. Después ingresos y
+    // ahorro, en el orden en que vengan.
     .sort(
       (a, b) =>
         (a.tipo === b.tipo ? 0 : a.tipo === 'egreso' ? -1 : 1) ||
@@ -80,7 +85,10 @@ export const armarTendencia = (resumenes: Resumen[], mesEnCurso: string): Tenden
       ingresos: r.ingresos,
       egresos: r.egresos,
       balance: r.balance,
-      tasaDeAhorro: tasa(r.balance, r.ingresos),
+      ahorro: r.ahorro,
+      disponible: r.disponible,
+      tasaDeSobrante: tasa(r.balance, r.ingresos),
+      tasaDeAhorro: tasa(r.ahorro, r.ingresos),
     })),
     promedioIngresos: promediar(base.map((r) => r.ingresos)),
     promedioEgresos: promediar(base.map((r) => r.egresos)),

@@ -11,6 +11,12 @@ export const formatearMonto = (centavos: number, { signo = 1 }: { signo?: -1 | 1
   // Sin el `|| 0` un cero con signo negativo se formatea como "-$ 0,00".
   formateador.format((signo * centavos) / 100 || 0)
 
+const formateadorDeDolares = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'USD' })
+
+/** Centavos de dólar, de un movimiento o un fondo de ahorro. */
+export const formatearDolares = (centavos: number): string =>
+  formateadorDeDolares.format(centavos / 100 || 0)
+
 /** Un balance, que a diferencia de un monto sí puede ser negativo. */
 export const formatearBalance = (centavos: number): string =>
   formateador.format(centavos / 100 || 0)

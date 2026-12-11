@@ -1,6 +1,14 @@
-import { formatearBalance, formatearMonto } from './dinero.ts'
+import { formatearBalance, formatearDolares, formatearMonto } from './dinero.ts'
 import type { Tendencia } from './tendencia.ts'
-import type { Categoria, Comparativa, Cuenta, Movimiento, Resumen, TipoCategoria } from './tipos.ts'
+import type {
+  Ahorros,
+  Categoria,
+  Comparativa,
+  Cuenta,
+  Movimiento,
+  Resumen,
+  TipoCategoria,
+} from './tipos.ts'
 
 // La salida por defecto es Markdown: la lee un modelo y la lee una persona, y
 // las dos cosas entienden una tabla. Los montos ya van en pesos y con signo,
@@ -9,7 +17,14 @@ import type { Categoria, Comparativa, Cuenta, Movimiento, Resumen, TipoCategoria
 //
 // Todo es puro: entra lo que devolvió la API y sale texto.
 
-const signoDe = (tipo: TipoCategoria) => (tipo === 'egreso' ? -1 : 1)
+// Un aporte a ahorro resta como un egreso: son pesos que dejan de estar a mano.
+const signoDe = (tipo: TipoCategoria) => (tipo === 'ingreso' ? 1 : -1)
+
+const DESGLOSE: Record<TipoCategoria, { titulo: string; porcentaje: string }> = {
+  egreso: { titulo: 'Egresos por categoría', porcentaje: '% de los egresos' },
+  ingreso: { titulo: 'Ingresos por categoría', porcentaje: '% de los ingresos' },
+  ahorro: { titulo: 'Ahorro por fondo', porcentaje: '% del ahorro' },
+}
 
 /** Lo que haga falta para que un texto libre no rompa una celda. */
 export const celda = (texto: string): string =>
@@ -32,30 +47,34 @@ export const resumenMd = (r: Resumen): string => {
   const partes = [
     `# Resumen de ${r.mes}`,
     tabla(
-      ['Ingresos', 'Egresos', 'Balance'],
+      ['Ingresos', 'Egresos', 'Balance', 'Ahorro', 'Disponible'],
       [
         [
           formatearMonto(r.ingresos),
           formatearMonto(r.egresos, { signo: -1 }),
           formatearBalance(r.balance),
+          formatearBalance(r.ahorro),
+          formatearBalance(r.disponible),
         ],
       ],
     ),
+    'Balance = ingresos - egresos. El ahorro no es un egreso: lo descuenta Disponible.',
   ]
 
-  for (const tipo of ['egreso', 'ingreso'] as const) {
+  for (const tipo of ['egreso', 'ingreso', 'ahorro'] as const) {
     const filas = r.categorias.filter((c) => c.tipo === tipo)
     if (filas.length === 0) continue
 
     partes.push(
-      `## ${tipo === 'egreso' ? 'Egresos' : 'Ingresos'} por categoría`,
+      `## ${DESGLOSE[tipo].titulo}`,
       tabla(
-        ['Categoría', 'Total', `% de los ${tipo}s`],
+        ['Categoría', 'Total', DESGLOSE[tipo].porcentaje],
         filas.map((c) => [
           celda(c.nombre),
           // Un egreso negativo es un reintegro mayor que lo gastado ese mes:
           // con el signo del tipo saldría "$ X" a secas, igual que un ingreso.
-          `${formatearMonto(c.total, { signo: signoDe(tipo) })}${tipo === 'egreso' && c.total < 0 ? ' (a favor)' : ''}`,
+          // En un fondo, que se retiró más de lo que se puso.
+          `${formatearMonto(c.total, { signo: signoDe(tipo) })}${c.total < 0 ? (tipo === 'egreso' ? ' (a favor)' : tipo === 'ahorro' ? ' (retiro)' : '') : ''}`,
           `${c.porcentaje}%`,
         ]),
       ),
@@ -88,6 +107,22 @@ export const comparativaMd = (c: Comparativa): string => {
   ].join('\n\n')
 }
 
+/** Los pesos con su signo y, en un movimiento de ahorro, los dólares. */
+const montoDeMovimiento = (m: Movimiento) => {
+  const pesos = formatearMonto(m.monto, { signo: m.reintegro ? 1 : signoDe(m.categoria.tipo) })
+
+  return m.dolares === null ? pesos : `${pesos} (${formatearDolares(m.dolares)})`
+}
+
+const marcaDeMovimiento = ({ categoria, reintegro, monto }: Movimiento) => {
+  if (categoria.tipo === 'ahorro') {
+    if (reintegro) return '(retiro) '
+    return monto === 0 ? '(saldo inicial) ' : '(aporte) '
+  }
+
+  return reintegro ? '(reintegro) ' : ''
+}
+
 export const movimientosMd = (mes: string, movimientos: Movimiento[]): string => {
   if (movimientos.length === 0) return `# Movimientos de ${mes}\n\nNinguno con esos filtros.`
 
@@ -99,8 +134,8 @@ export const movimientosMd = (mes: string, movimientos: Movimiento[]): string =>
         m.fecha,
         celda(m.categoria.nombre),
         celda(m.cuenta.nombre),
-        formatearMonto(m.monto, { signo: m.reintegro ? 1 : signoDe(m.categoria.tipo) }),
-        celda(`${m.reintegro ? '(reintegro) ' : ''}${m.descripcion ?? ''}`.trim()),
+        montoDeMovimiento(m),
+        celda(`${marcaDeMovimiento(m)}${m.descripcion ?? ''}`.trim()),
       ]),
     ),
   ].join('\n\n')
@@ -119,15 +154,18 @@ export const tendenciaMd = (t: Tendencia): string => {
       : '',
     '## Balance por mes',
     tabla(
-      ['Mes', 'Ingresos', 'Egresos', 'Balance', 'Ahorro'],
+      ['Mes', 'Ingresos', 'Egresos', 'Balance', 'Sobró', 'Ahorrado', 'Disponible'],
       t.meses.map((m) => [
         encabezadoMes(m),
         formatearMonto(m.ingresos),
         formatearMonto(m.egresos, { signo: -1 }),
         formatearBalance(m.balance),
-        m.tasaDeAhorro === null ? 's/d' : `${m.tasaDeAhorro}%`,
+        tasaMd(m.tasaDeSobrante),
+        `${formatearBalance(m.ahorro)} (${tasaMd(m.tasaDeAhorro)})`,
+        formatearBalance(m.disponible),
       ]),
     ),
+    'Sobró: balance sobre ingresos. Ahorrado: lo que fue a un fondo de ahorro, y su parte de los ingresos. Antes de que existieran los fondos, el ahorro no se anotaba.',
     `Promedio mensual: ingresos ${formatearMonto(t.promedioIngresos)}, egresos ${formatearMonto(t.promedioEgresos, { signo: -1 })}.`,
     '## Por categoría',
     t.categorias.length === 0
@@ -144,6 +182,31 @@ export const tendenciaMd = (t: Tendencia): string => {
   ]
     .filter((parte) => parte !== '')
     .join('\n\n')
+}
+
+const tasaMd = (tasa: number | null) => (tasa === null ? 's/d' : `${tasa}%`)
+
+export const ahorrosMd = (a: Ahorros): string => {
+  if (a.fondos.length === 0)
+    return '# Ahorros\n\nNo hay fondos de ahorro todavía (categorías de tipo ahorro).'
+
+  return [
+    `# Ahorros: ${formatearDolares(a.dolares)}`,
+    'En dólares, sin cotización: cuántos hay, no cuánto valen hoy en pesos. El dólar promedio sale solo de los aportes con pesos (no del saldo inicial).',
+    tabla(
+      ['Fondo', 'Dólares', 'Dólar promedio'],
+      a.fondos.map((f) => [
+        celda(f.nombre),
+        formatearDolares(f.dolares),
+        f.dolarPromedio === null ? 's/d' : formatearMonto(f.dolarPromedio),
+      ]),
+    ),
+    '## Por mes',
+    tabla(
+      ['Mes', 'Aportado', 'Acumulado'],
+      a.meses.map((m) => [m.mes, formatearDolares(m.aportado), formatearDolares(m.acumulado)]),
+    ),
+  ].join('\n\n')
 }
 
 export const cuentasMd = (cuentas: Cuenta[]): string =>

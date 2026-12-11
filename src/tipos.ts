@@ -3,7 +3,10 @@
 // independientes (alcance §3): el contrato es el README de la API.
 //
 // Los montos son **centavos, enteros y siempre positivos** (RNF-D1). El signo lo
-// da `tipo`: un egreso de 5000 son -$ 50,00.
+// da `tipo`: un egreso de 5000 son -$ 50,00. La excepción es `reintegro`: plata
+// que vuelve por un gasto, en la categoría de egreso que devuelve, que suma y
+// resta del total de esa categoría. Por eso un total de egreso puede ser
+// negativo: ese mes me devolvieron más de lo que gasté ahí.
 
 export type TipoCategoria = 'ingreso' | 'egreso'
 export type TipoCuenta = 'efectivo' | 'debito' | 'credito'
@@ -49,6 +52,7 @@ export type Movimiento = {
   monto: number
   fecha: string
   descripcion: string | null
+  reintegro: boolean
   cuenta: { id: number; nombre: string }
   categoria: { id: number; nombre: string; tipo: TipoCategoria; color: string }
 }

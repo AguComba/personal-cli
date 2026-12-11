@@ -53,7 +53,9 @@ export const resumenMd = (r: Resumen): string => {
         ['Categoría', 'Total', `% de los ${tipo}s`],
         filas.map((c) => [
           celda(c.nombre),
-          formatearMonto(c.total, { signo: signoDe(tipo) }),
+          // Un egreso negativo es un reintegro mayor que lo gastado ese mes:
+          // con el signo del tipo saldría "$ X" a secas, igual que un ingreso.
+          `${formatearMonto(c.total, { signo: signoDe(tipo) })}${tipo === 'egreso' && c.total < 0 ? ' (a favor)' : ''}`,
           `${c.porcentaje}%`,
         ]),
       ),
@@ -97,8 +99,8 @@ export const movimientosMd = (mes: string, movimientos: Movimiento[]): string =>
         m.fecha,
         celda(m.categoria.nombre),
         celda(m.cuenta.nombre),
-        formatearMonto(m.monto, { signo: signoDe(m.categoria.tipo) }),
-        celda(m.descripcion ?? ''),
+        formatearMonto(m.monto, { signo: m.reintegro ? 1 : signoDe(m.categoria.tipo) }),
+        celda(`${m.reintegro ? '(reintegro) ' : ''}${m.descripcion ?? ''}`.trim()),
       ]),
     ),
   ].join('\n\n')

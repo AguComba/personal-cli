@@ -12,7 +12,7 @@
 // pero no es un gasto, y no entra en `egresos` ni en `balance` (lo descuenta
 // `disponible`). Sus movimientos llevan `dolares` (centavos de dólar) además de
 // `monto` (los pesos que salieron); con `reintegro` son un retiro. Un monto 0 es
-// el saldo inicial: dólares que ya estaban.
+// un ingreso en dólares: dólares que ya estaban o intereses del fondo.
 
 export type TipoCategoria = 'ingreso' | 'egreso' | 'ahorro'
 export type TipoCuenta = 'efectivo' | 'debito' | 'credito'

@@ -117,7 +117,7 @@ const montoDeMovimiento = (m: Movimiento) => {
 const marcaDeMovimiento = ({ categoria, reintegro, monto }: Movimiento) => {
   if (categoria.tipo === 'ahorro') {
     if (reintegro) return '(retiro) '
-    return monto === 0 ? '(saldo inicial) ' : '(aporte) '
+    return monto === 0 ? '(ingreso en dólares) ' : '(aporte) '
   }
 
   return reintegro ? '(reintegro) ' : ''
@@ -192,7 +192,7 @@ export const ahorrosMd = (a: Ahorros): string => {
 
   return [
     `# Ahorros: ${formatearDolares(a.dolares)}`,
-    'En dólares, sin cotización: cuántos hay, no cuánto valen hoy en pesos. El dólar promedio sale solo de los aportes con pesos (no del saldo inicial).',
+    'En dólares, sin cotización: cuántos hay, no cuánto valen hoy en pesos. El dólar promedio sale solo de los aportes con pesos (no de los ingresos en dólares).',
     tabla(
       ['Fondo', 'Dólares', 'Dólar promedio'],
       a.fondos.map((f) => [

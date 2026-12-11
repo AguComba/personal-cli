@@ -2,7 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Consola de **solo lectura** sobre las finanzas del proyecto personal. Existe para que Claude Code pueda consultar los datos de la app de la Pi y dar feedback sobre la economía: la ejecuta por Bash y analiza lo que imprime. No lleva ningún modelo adentro, no corre en la Pi y no se despliega.
+Consola de **solo lectura** sobre las finanzas del proyecto personal. Existe para que Claude Code pueda consultar los datos de la app de la Pi y dar feedback sobre la economía: la ejecuta por Bash y analiza lo que imprime. No lleva ningún modelo adentro.
+
+Corre en dos lugares: en la máquina de trabajo y en la Pi, para consultar sin depender de la PC (por SSH sobre Tailscale, con Claude Code instalado allá). En la Pi no es un servicio ni va en el compose: es un clon de este repo en `~/personal-cli` que se actualiza con `git pull`, con Node 24 por mise y `PERSONAL_URL=http://localhost:8080` en su `.env`. La skill `finanzas` de la Pi es una copia de la del workspace con la ruta cambiada: si se edita una, hay que recopiarla.
 
 El proyecto se escribe en español: código, comentarios, commits y documentación. La documentación general vive en `../documentacion/`; **`stack.md` es la fuente de verdad del stack** y tiene una sección para este repo (§5, "Consola de finanzas").
 
